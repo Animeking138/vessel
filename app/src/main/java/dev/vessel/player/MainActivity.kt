@@ -36,7 +36,7 @@ class MainActivity : AppCompatActivity() {
 
         libVlc = LibVLC(this, arrayListOf("--no-drop-late-frames", "--no-skip-frames"))
         player = MediaPlayer(libVlc).apply {
-            attachViews(videoLayout, null, true, true)
+            attachViews(videoLayout, null, false, true)
         }
 
         binding.pick.setOnClickListener { pick.launch(arrayOf("video/*", "audio/*")) }
