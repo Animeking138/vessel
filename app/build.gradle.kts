@@ -18,6 +18,16 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
+    signingConfigs {
+        // Public debug key, committed so every CI build updates over the last install.
+        getByName("debug") {
+            storeFile = file("../keystore/vessel-debug.p12")
+            storePassword = "vesseldebug"
+            keyAlias = "vessel"
+            keyPassword = "vesseldebug"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
