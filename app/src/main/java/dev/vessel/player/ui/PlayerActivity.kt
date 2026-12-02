@@ -40,9 +40,6 @@ class PlayerActivity : AppCompatActivity() {
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        uri = IntentCompat.getParcelableExtra(intent, EXTRA_URI, Uri::class.java) ?: intent.data
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: uri?.lastPathSegment.orEmpty()
-        binding.title.text = title
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         db = Db(this)
@@ -91,7 +88,24 @@ class PlayerActivity : AppCompatActivity() {
         binding.pip.setOnClickListener { enterPip() }
         if (Build.VERSION.SDK_INT < 26) binding.pip.visibility = android.view.View.GONE
 
-        uri?.let { engine.open(this, it, db.position(it.toString())) }
+        openIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openIntent(intent)
+    }
+
+    private fun openIntent(intent: Intent) {
+        savePosition()
+        val newUri = IntentCompat.getParcelableExtra(intent, EXTRA_URI, Uri::class.java) ?: intent.data
+        uri = newUri
+        durationMs = 0
+        binding.title.text = intent.getStringExtra(EXTRA_TITLE) ?: newUri?.lastPathSegment.orEmpty()
+        binding.seek.progress = 0
+        binding.time.text = format(0)
+        newUri?.let { engine.open(this, it, db.position(it.toString())) }
     }
 
     private fun pickTrack(audio: Boolean) {
