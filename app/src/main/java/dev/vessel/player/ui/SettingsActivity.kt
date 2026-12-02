@@ -54,7 +54,7 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.fontScale.max = 200
         binding.fontScale.progress = (theme.fontScale * 100).toInt()
-        binding.fontScale.setOnProgressChangedListener { _, progress, _ ->
+        binding.fontScale.setOnSeekBarChangeListener { _, progress, _ ->
             theme = theme.copy(fontScale = progress / 100f)
             store.save(theme)
         }
