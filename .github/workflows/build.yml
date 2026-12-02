@@ -20,6 +20,12 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      # Keep one debug keystore across runs so new APKs update over old installs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
