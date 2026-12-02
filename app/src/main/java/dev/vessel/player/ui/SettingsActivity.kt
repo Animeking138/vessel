@@ -49,8 +49,8 @@ class SettingsActivity : AppCompatActivity() {
         store = ThemeStore(this)
         theme = store.load()
 
-        binding.import.setOnClickListener { importTheme.launch(arrayOf("application/json", "text/*")) }
-        binding.export.setOnClickListener { exportTheme.launch("theme.json") }
+        binding.importTheme.setOnClickListener { importTheme.launch(arrayOf("application/json", "text/*")) }
+        binding.exportTheme.setOnClickListener { exportTheme.launch("theme.json") }
 
         render()
     }
