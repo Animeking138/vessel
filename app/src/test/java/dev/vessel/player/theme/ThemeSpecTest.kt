@@ -63,7 +63,7 @@ class GestureResolverTest {
         assertEquals("seek", GestureResolver.resolve(map, Zone.CENTER, Gesture.DRAG_H))
         assertEquals("seek_fwd_10", GestureResolver.resolve(map, Zone.RIGHT, Gesture.DOUBLE_TAP))
         assertEquals("play_pause", GestureResolver.resolve(map, Zone.CENTER, Gesture.DOUBLE_TAP))
-        assertEquals("none", GestureResolver.resolve(map, Zone.LEFT, Gesture.DOUBLE_TAP))
+        assertEquals("seek_back_10", GestureResolver.resolve(map, Zone.LEFT, Gesture.DOUBLE_TAP))
     }
 
     @Test
