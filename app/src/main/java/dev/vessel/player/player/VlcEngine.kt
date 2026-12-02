@@ -19,6 +19,7 @@ class VlcEngine(context: Context) {
     var currentUri: Uri? = null
     var title: String? = null
     var onTime: ((timeMs: Long, lengthMs: Long) -> Unit)? = null
+    var onEnded: (() -> Unit)? = null
     private val playingListeners = mutableListOf<(Boolean) -> Unit>()
 
     fun addPlayingListener(listener: (Boolean) -> Unit) {
@@ -40,7 +41,10 @@ class VlcEngine(context: Context) {
                 MediaPlayer.Event.Paused,
                 MediaPlayer.Event.Stopped,
                 MediaPlayer.Event.EndReached,
-                -> notifyPlaying(false)
+                -> {
+                    notifyPlaying(false)
+                    if (event.type == MediaPlayer.Event.EndReached) onEnded?.invoke()
+                }
 
                 MediaPlayer.Event.TimeChanged -> onTime?.invoke(event.timeChanged, player.length)
             }

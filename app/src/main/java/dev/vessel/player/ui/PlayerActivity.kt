@@ -62,10 +62,11 @@ class PlayerActivity : AppCompatActivity() {
         setupGestures()
 
         val playState: (Boolean) -> Unit = { playing ->
-            binding.play.text = getString(if (playing) R.string.pause else R.string.play)
+            if (playing) binding.play.text = getString(R.string.pause) else binding.play.text = getString(R.string.play)
         }
         playingListener = playState
         engine.addPlayingListener(playState)
+        engine.onEnded = { if (historyIndex < history.lastIndex) playNext() }
         engine.onTime = { time, length ->
             durationMs = length
             binding.gestures.durationMs = length
