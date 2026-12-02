@@ -34,8 +34,8 @@ class PlayerActivity : AppCompatActivity() {
     private var uri: Uri? = null
     private var durationMs = 0L
     private var userSeeking = false
-    private var queue: ArrayList<Uri> = ArrayList()
-    private var queueIndex = -1
+    private var history = ArrayList<Uri>()
+    private var historyIndex = -1
 
     private val speeds = floatArrayOf(1f, 1.25f, 1.5f, 2f, 0.75f)
     private var speedIndex = 0
@@ -128,15 +128,10 @@ class PlayerActivity : AppCompatActivity() {
         engine.title = binding.title.text.toString()
         binding.seek.progress = 0
         binding.time.text = format(0)
-        uri = newUri
-        queue = ArrayList()
-        if (newUri != null) {
-            queue.add(newUri)
-            queueIndex = 0
-        }
         newUri?.let {
-            engine.open(this, it, db.position(it.toString()))
-            PlaybackService.start(this)
+            if (history.isEmpty() || history.lastOrNull()?.toString() != it.toString()) history.add(it)
+            historyIndex = history.lastIndex
+            openHistory(it)
         }
     }
 
@@ -145,7 +140,7 @@ class PlayerActivity : AppCompatActivity() {
         binding.root.setBackgroundColor(theme.bg)
         binding.title.setTextColor(theme.text)
         binding.time.setTextColor(theme.textDim)
-        listOf(binding.back, binding.play, binding.speed, binding.audio, binding.subs, binding.aspect, binding.pip)
+        listOf(binding.back, binding.play, binding.speed, binding.audio, binding.subs, binding.aspect, binding.pip, binding.next, binding.prev)
             .forEach { it.setTextColor(theme.text) }
         binding.seek.progressTintList = ColorStateList.valueOf(theme.seekbar)
         binding.seek.progressBackgroundTintList = ColorStateList.valueOf(theme.seekbarBuffer)
@@ -234,27 +229,29 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun playNext() {
-        if (queue.isEmpty()) return
-        queueIndex = minOf(queueIndex + 1, queue.lastIndex)
-        val nextUri = queue[queueIndex]
-        uri = nextUri
-        durationMs = 0
-        binding.seek.progress = 0
-        binding.time.text = format(0)
-        binding.title.text = nextUri.lastPathSegment
-        engine.open(this, nextUri, db.position(nextUri.toString()))
+        if (history.isEmpty()) return
+        val nextIndex = historyIndex + 1
+        if (nextIndex > history.lastIndex) return
+        historyIndex = nextIndex
+        openHistory(history[historyIndex])
     }
 
     private fun playPrev() {
-        val index = maxOf(queueIndex - 1, 0)
-        queueIndex = index
-        val prevUri = queue[index]
-        uri = prevUri
+        if (history.isEmpty()) return
+        val prevIndex = maxOf(historyIndex - 1, 0)
+        historyIndex = prevIndex
+        openHistory(history[prevIndex])
+    }
+
+    private fun openHistory(uri: Uri) {
+        historyIndex = history.indexOf(uri)
+        uri = uri
         durationMs = 0
         binding.seek.progress = 0
         binding.time.text = format(0)
-        binding.title.text = prevUri.lastPathSegment
-        engine.open(this, prevUri, 0L)
+        binding.title.text = uri?.lastPathSegment
+        engine.open(this, uri, db.position(uri.toString()))
+        PlaybackService.start(this)
     }
 
     private fun seekBy(delta: Long) {
