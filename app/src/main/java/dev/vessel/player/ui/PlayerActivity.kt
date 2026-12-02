@@ -245,7 +245,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun openHistory(uri: Uri) {
         historyIndex = history.indexOf(uri)
-        uri = uri
+        this.uri = uri
         durationMs = 0
         binding.seek.progress = 0
         binding.time.text = format(0)
