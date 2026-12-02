@@ -34,6 +34,8 @@ class PlayerActivity : AppCompatActivity() {
     private var uri: Uri? = null
     private var durationMs = 0L
     private var userSeeking = false
+    private var queue: ArrayList<Uri> = ArrayList()
+    private var queueIndex = -1
 
     private val speeds = floatArrayOf(1f, 1.25f, 1.5f, 2f, 0.75f)
     private var speedIndex = 0
@@ -124,6 +126,12 @@ class PlayerActivity : AppCompatActivity() {
         engine.title = binding.title.text.toString()
         binding.seek.progress = 0
         binding.time.text = format(0)
+        uri = newUri
+        queue = ArrayList()
+        if (newUri != null) {
+            queue.add(newUri)
+            queueIndex = 0
+        }
         newUri?.let {
             engine.open(this, it, db.position(it.toString()))
             PlaybackService.start(this)
@@ -216,7 +224,33 @@ class PlayerActivity : AppCompatActivity() {
             "pip", "fullscreen" -> enterPip()
             "audio_track" -> pickTrack(audio = true)
             "subtitle_track" -> pickTrack(audio = false)
+            "next" -> playNext()
+            "prev" -> playPrev()
         }
+    }
+
+    private fun playNext() {
+        if (queue.isEmpty()) return
+        queueIndex = minOf(queueIndex + 1, queue.lastIndex)
+        val nextUri = queue[queueIndex]
+        uri = nextUri
+        durationMs = 0
+        binding.seek.progress = 0
+        binding.time.text = format(0)
+        binding.title.text = nextUri.lastPathSegment
+        engine.open(this, nextUri, db.position(nextUri.toString()))
+    }
+
+    private fun playPrev() {
+        val index = maxOf(queueIndex - 1, 0)
+        queueIndex = index
+        val prevUri = queue[index]
+        uri = prevUri
+        durationMs = 0
+        binding.seek.progress = 0
+        binding.time.text = format(0)
+        binding.title.text = prevUri.lastPathSegment
+        engine.open(this, prevUri, 0L)
     }
 
     private fun seekBy(delta: Long) {

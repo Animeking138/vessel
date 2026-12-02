@@ -16,6 +16,7 @@ class VlcEngine(context: Context) {
 
     private var pfd: ParcelFileDescriptor? = null
 
+    var currentUri: Uri? = null
     var title: String? = null
     var onTime: ((timeMs: Long, lengthMs: Long) -> Unit)? = null
     private val playingListeners = mutableListOf<(Boolean) -> Unit>()
@@ -62,6 +63,7 @@ class VlcEngine(context: Context) {
     /** libVLC cannot open content:// MRLs, so everything goes through an fd. */
     fun open(context: Context, uri: Uri, startMs: Long = 0) {
         closeFd()
+        currentUri = uri
         val media = if (uri.scheme == "content") {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return
             pfd = descriptor
