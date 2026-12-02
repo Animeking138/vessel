@@ -9,6 +9,9 @@ import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AlertDialog
@@ -24,6 +27,7 @@ import dev.vessel.player.player.PlaybackService
 import dev.vessel.player.player.VlcEngine
 import dev.vessel.player.theme.ThemeSpec
 import dev.vessel.player.theme.ThemeStore
+import java.util.concurrent.TimeUnit
 
 class PlayerActivity : AppCompatActivity() {
 
@@ -36,6 +40,8 @@ class PlayerActivity : AppCompatActivity() {
     private var userSeeking = false
     private var queue: ArrayList<Uri> = ArrayList()
     private var queueIndex = 0
+    private val handler = Handler(Looper.getMainLooper())
+    private var sleepAt = 0L
 
     private val speeds = floatArrayOf(1f, 1.25f, 1.5f, 2f, 0.75f)
     private var speedIndex = 0
@@ -92,7 +98,9 @@ class PlayerActivity : AppCompatActivity() {
             }
         })
 
-        binding.play.setOnClickListener { engine.togglePlay() }
+        binding.play.setOnClickListener {
+            sleepAt = 0
+            engine.togglePlay()
         binding.back.setOnClickListener { finish() }
         binding.speed.setOnClickListener {
             speedIndex = (speedIndex + 1) % speeds.size
@@ -105,6 +113,14 @@ class PlayerActivity : AppCompatActivity() {
         binding.pip.setOnClickListener { enterPip() }
         binding.next.setOnClickListener { playNext() }
         binding.prev.setOnClickListener { playPrev() }
+        binding.sleep.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.sleep)
+                .setItems(arrayOf("15m", "30m", "45m", "60m", "90m", "120m")) { _, which ->
+                    armSleep(TimeUnit.MINUTES.toMillis(15L * (which + 1)))
+                }
+                .show()
+        }
         if (Build.VERSION.SDK_INT < 26) binding.pip.visibility = android.view.View.GONE
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -164,6 +180,7 @@ class PlayerActivity : AppCompatActivity() {
             "pip" to binding.pip,
             "next" to binding.next,
             "prev" to binding.prev,
+            "sleep" to binding.sleep,
         )
         binding.buttons.removeAllViews()
         theme.buttons.forEach { name -> known[name]?.let { binding.buttons.addView(it) } }
@@ -262,6 +279,16 @@ class PlayerActivity : AppCompatActivity() {
     private fun seekBy(delta: Long) {
         val target = (engine.player.time + delta).coerceIn(0, maxOf(durationMs, 0))
         engine.seekTo(target)
+    }
+
+    private fun armSleep(ms: Long) {
+        sleepAt = SystemClock.elapsedRealtime() + ms
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({
+            engine.stop()
+            stopService(Intent(this, PlaybackService::class.java))
+            finish()
+        }, ms)
     }
 
     private fun pickTrack(audio: Boolean) {
