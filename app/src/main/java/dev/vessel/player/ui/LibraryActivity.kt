@@ -84,7 +84,8 @@ class LibraryActivity : AppCompatActivity() {
                 val repo = LibraryRepo(contentResolver)
                 if (videos) repo.videos() else repo.audio()
             }
-            items = loaded
+            items.clear()
+            items.addAll(loaded)
             adapter.submit(loaded)
             binding.status.text = if (items.isEmpty()) getString(R.string.library_empty) else null
         }
