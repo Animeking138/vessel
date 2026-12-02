@@ -23,4 +23,6 @@ gradle assembleDebug
 
 ## Status
 
-M0: scaffold, libVLC playback of a picked file, CI artifact pipeline.
+M0-M3: scaffold + libVLC playback, library, player controls, themes, gestures, background audio.
+
+M3 status: foreground playback service + MediaSession notification live on device (audio continued after HOME tap, notification present).
