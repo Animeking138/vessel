@@ -17,6 +17,7 @@ import dev.vessel.player.R
 import dev.vessel.player.data.Db
 import dev.vessel.player.databinding.ActivityPlayerBinding
 import dev.vessel.player.player.VlcEngine
+import dev.vessel.player.theme.ThemeSpec
 import dev.vessel.player.theme.ThemeStore
 
 class PlayerActivity : AppCompatActivity() {
@@ -121,10 +122,10 @@ class PlayerActivity : AppCompatActivity() {
         binding.seek.progressBackgroundTintList = ColorStateList.valueOf(theme.seekbarBuffer)
         binding.seek.thumbTintList = ColorStateList.valueOf(theme.seekbar)
         binding.gestures.gestures = theme.gestures
-        applyButtonOrder()
+        applyButtonOrder(theme)
     }
 
-    private fun applyButtonOrder() {
+    private fun applyButtonOrder(theme: ThemeSpec) {
         val known = mapOf(
             "close" to binding.back,
             "play" to binding.play,
