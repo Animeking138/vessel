@@ -102,6 +102,8 @@ class PlayerActivity : AppCompatActivity() {
         binding.audio.setOnClickListener { pickTrack(audio = true) }
         binding.subs.setOnClickListener { pickTrack(audio = false) }
         binding.pip.setOnClickListener { enterPip() }
+        binding.next.setOnClickListener { playNext() }
+        binding.prev.setOnClickListener { playPrev() }
         if (Build.VERSION.SDK_INT < 26) binding.pip.visibility = android.view.View.GONE
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -161,6 +163,8 @@ class PlayerActivity : AppCompatActivity() {
             "subs" to binding.subs,
             "aspect" to binding.aspect,
             "pip" to binding.pip,
+            "next" to binding.next,
+            "prev" to binding.prev,
         )
         binding.buttons.removeAllViews()
         theme.buttons.forEach { name -> known[name]?.let { binding.buttons.addView(it) } }
