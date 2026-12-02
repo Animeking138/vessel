@@ -121,6 +121,21 @@ class PlayerActivity : AppCompatActivity() {
         binding.seek.progressBackgroundTintList = ColorStateList.valueOf(theme.seekbarBuffer)
         binding.seek.thumbTintList = ColorStateList.valueOf(theme.seekbar)
         binding.gestures.gestures = theme.gestures
+        applyButtonOrder()
+    }
+
+    private fun applyButtonOrder() {
+        val known = mapOf(
+            "close" to binding.back,
+            "play" to binding.play,
+            "speed" to binding.speed,
+            "audio" to binding.audio,
+            "subs" to binding.subs,
+            "aspect" to binding.aspect,
+            "pip" to binding.pip,
+        )
+        binding.buttons.removeAllViews()
+        theme.buttons.forEach { name -> known[name]?.let { binding.buttons.addView(it) } }
     }
 
     private fun cycleAspect() {
