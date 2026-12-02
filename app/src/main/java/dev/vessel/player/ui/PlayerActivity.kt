@@ -260,7 +260,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun pickTrack(audio: Boolean) {
         val tracks = if (audio) engine.audioTracks() else engine.subtitleTracks()
-        if (tracks.isEmpty()) return
+        if (tracks == null || tracks.isEmpty()) return
         val labels = tracks.map { it.name ?: "Track ${it.id}" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(if (audio) R.string.audio_track else R.string.subtitle_track)
