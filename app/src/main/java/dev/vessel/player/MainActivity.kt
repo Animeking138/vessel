@@ -3,6 +3,9 @@ package dev.vessel.player
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import java.io.File
 import android.widget.Button
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -19,6 +22,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var videoLayout: VLCVideoLayout
     private lateinit var libVlc: LibVLC
     private lateinit var player: MediaPlayer
+    private var pfdHolder: ParcelFileDescriptor? = null
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { play(it) }
@@ -41,7 +45,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun play(uri: Uri) {
-        val media = Media(libVlc, uri).apply { setHWDecoderEnabled(true, false) }
+        // libVLC cannot open content:// MRLs directly; hand it the raw descriptor instead.
+        val pfd = try {
+            if (uri.scheme == "content") contentResolver.openFileDescriptor(uri, "r")
+            else ParcelFileDescriptor.open(File(uri.path!!), ParcelFileDescriptor.MODE_READ_ONLY)
+        } catch (e: Exception) {
+            Log.e(TAG, "cannot open $uri", e)
+            null
+        } ?: return
+        pfdHolder?.close()
+        pfdHolder = pfd
+
+        val media = Media(libVlc, pfd.fileDescriptor).apply { setHWDecoderEnabled(true, false) }
         player.media = media
         media.release()
         player.play()
@@ -51,6 +66,11 @@ class MainActivity : AppCompatActivity() {
         player.detachViews()
         player.release()
         libVlc.release()
+        pfdHolder?.close()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "Vessel"
     }
 }
