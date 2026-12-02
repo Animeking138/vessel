@@ -16,17 +16,30 @@ class VlcEngine(context: Context) {
 
     private var pfd: ParcelFileDescriptor? = null
 
-    var onPlaying: ((Boolean) -> Unit)? = null
+    var title: String? = null
     var onTime: ((timeMs: Long, lengthMs: Long) -> Unit)? = null
+    private val playingListeners = mutableListOf<(Boolean) -> Unit>()
+
+    fun addPlayingListener(listener: (Boolean) -> Unit) {
+        playingListeners += listener
+    }
+
+    fun removePlayingListener(listener: (Boolean) -> Unit) {
+        playingListeners -= listener
+    }
+
+    private fun notifyPlaying(playing: Boolean) {
+        playingListeners.toList().forEach { it(playing) }
+    }
 
     init {
         player.setEventListener { event ->
             when (event.type) {
-                MediaPlayer.Event.Playing -> onPlaying?.invoke(true)
+                MediaPlayer.Event.Playing -> notifyPlaying(true)
                 MediaPlayer.Event.Paused,
                 MediaPlayer.Event.Stopped,
                 MediaPlayer.Event.EndReached,
-                -> onPlaying?.invoke(false)
+                -> notifyPlaying(false)
 
                 MediaPlayer.Event.TimeChanged -> onTime?.invoke(event.timeChanged, player.length)
             }
@@ -34,7 +47,16 @@ class VlcEngine(context: Context) {
     }
 
     fun attach(video: VLCVideoLayout) {
+        player.detachViews()
         player.attachViews(video, null, false, true)
+    }
+
+    fun detach() {
+        player.detachViews()
+    }
+
+    fun stop() {
+        player.stop()
     }
 
     /** libVLC cannot open content:// MRLs, so everything goes through an fd. */

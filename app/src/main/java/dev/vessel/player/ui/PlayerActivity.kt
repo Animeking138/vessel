@@ -3,6 +3,7 @@ package dev.vessel.player.ui
 import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.content.res.ColorStateList
 import android.net.Uri
@@ -12,10 +13,14 @@ import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import dev.vessel.player.R
+import dev.vessel.player.VesselApp
 import dev.vessel.player.data.Db
 import dev.vessel.player.databinding.ActivityPlayerBinding
+import dev.vessel.player.player.PlaybackService
 import dev.vessel.player.player.VlcEngine
 import dev.vessel.player.theme.ThemeSpec
 import dev.vessel.player.theme.ThemeStore
@@ -24,6 +29,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPlayerBinding
     private lateinit var engine: VlcEngine
+    private var playingListener: ((Boolean) -> Unit)? = null
     private lateinit var db: Db
     private var uri: Uri? = null
     private var durationMs = 0L
@@ -48,12 +54,16 @@ class PlayerActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         db = Db(this)
-        engine = VlcEngine(this)
+        engine = (application as VesselApp).engine
         engine.attach(binding.video)
         applyTheme()
         setupGestures()
 
-        engine.onPlaying = { playing -> binding.play.text = getString(if (playing) R.string.pause else R.string.play) }
+        val playState: (Boolean) -> Unit = { playing ->
+            binding.play.text = getString(if (playing) R.string.pause else R.string.play)
+        }
+        playingListener = playState
+        engine.addPlayingListener(playState)
         engine.onTime = { time, length ->
             durationMs = length
             binding.gestures.durationMs = length
@@ -91,6 +101,11 @@ class PlayerActivity : AppCompatActivity() {
         binding.subs.setOnClickListener { pickTrack(audio = false) }
         binding.pip.setOnClickListener { enterPip() }
         if (Build.VERSION.SDK_INT < 26) binding.pip.visibility = android.view.View.GONE
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
 
         openIntent(intent)
     }
@@ -106,9 +121,13 @@ class PlayerActivity : AppCompatActivity() {
         uri = newUri
         durationMs = 0
         binding.title.text = intent.getStringExtra(EXTRA_TITLE) ?: newUri?.lastPathSegment.orEmpty()
+        engine.title = binding.title.text.toString()
         binding.seek.progress = 0
         binding.time.text = format(0)
-        newUri?.let { engine.open(this, it, db.position(it.toString())) }
+        newUri?.let {
+            engine.open(this, it, db.position(it.toString()))
+            PlaybackService.start(this)
+        }
     }
 
     private fun applyTheme() {
@@ -245,7 +264,12 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         savePosition()
-        engine.release()
+        playingListener?.let { engine.removePlayingListener(it) }
+        if (isFinishing) {
+            engine.stop()
+            stopService(Intent(this, PlaybackService::class.java))
+        }
+        engine.detach()
         super.onDestroy()
     }
 
