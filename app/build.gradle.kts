@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "dev.vessel.player"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.vessel.player"
