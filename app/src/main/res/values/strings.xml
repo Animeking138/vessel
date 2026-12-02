@@ -2,4 +2,18 @@
 <resources>
     <string name="app_name">Vessel</string>
     <string name="pick_media">Pick media</string>
+    <string name="videos">Videos</string>
+    <string name="audio">Audio</string>
+    <string name="open">Open</string>
+    <string name="library_empty">Nothing here yet.</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="close">Close</string>
+    <string name="subs">Subs</string>
+    <string name="fit">Fit</string>
+    <string name="pip">PiP</string>
+    <string name="speed_1x">1.00x</string>
+    <string name="speed_value">%.2fx</string>
+    <string name="audio_track">Audio track</string>
+    <string name="subtitle_track">Subtitle track</string>
 </resources>
