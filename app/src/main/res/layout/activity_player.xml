@@ -9,6 +9,11 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <dev.vessel.player.ui.GestureLayer
+        android:id="@+id/gestures"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <TextView
         android:id="@+id/title"
         android:layout_width="match_parent"
@@ -22,6 +27,7 @@
         android:textSize="14sp" />
 
     <LinearLayout
+        android:id="@+id/controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"

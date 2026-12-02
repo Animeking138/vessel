@@ -3,10 +3,12 @@ package dev.vessel.player.ui
 import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -48,10 +50,12 @@ class PlayerActivity : AppCompatActivity() {
         engine = VlcEngine(this)
         engine.attach(binding.video)
         applyTheme()
+        setupGestures()
 
         engine.onPlaying = { playing -> binding.play.text = getString(if (playing) R.string.pause else R.string.play) }
         engine.onTime = { time, length ->
             durationMs = length
+            binding.gestures.durationMs = length
             binding.time.text = format(time)
             if (!userSeeking) {
                 binding.seek.max = (length / 1000).toInt().coerceAtLeast(1)
@@ -81,11 +85,7 @@ class PlayerActivity : AppCompatActivity() {
             engine.setSpeed(speeds[speedIndex])
             binding.speed.text = getString(R.string.speed_value, speeds[speedIndex])
         }
-        binding.aspect.setOnClickListener {
-            aspectIndex = (aspectIndex + 1) % aspects.size
-            engine.setAspect(aspects[aspectIndex].second)
-            binding.aspect.text = aspects[aspectIndex].first
-        }
+        binding.aspect.setOnClickListener { cycleAspect() }
         binding.audio.setOnClickListener { pickTrack(audio = true) }
         binding.subs.setOnClickListener { pickTrack(audio = false) }
         binding.pip.setOnClickListener { enterPip() }
@@ -120,6 +120,73 @@ class PlayerActivity : AppCompatActivity() {
         binding.seek.progressTintList = ColorStateList.valueOf(theme.seekbar)
         binding.seek.progressBackgroundTintList = ColorStateList.valueOf(theme.seekbarBuffer)
         binding.seek.thumbTintList = ColorStateList.valueOf(theme.seekbar)
+        binding.gestures.gestures = theme.gestures
+    }
+
+    private fun cycleAspect() {
+        aspectIndex = (aspectIndex + 1) % aspects.size
+        engine.setAspect(aspects[aspectIndex].second)
+        binding.aspect.text = aspects[aspectIndex].first
+    }
+
+    private fun setupGestures() {
+        binding.gestures.onAction = { handleAction(it) }
+        binding.gestures.onToggleControls = {
+            val show = binding.controls.visibility != View.VISIBLE
+            binding.controls.visibility = if (show) View.VISIBLE else View.GONE
+            binding.title.visibility = if (show) View.VISIBLE else View.GONE
+        }
+        binding.gestures.onSeekRelative = { fraction ->
+            if (durationMs > 0) {
+                val target = (engine.player.time + (durationMs * fraction).toLong()).coerceIn(0, durationMs)
+                engine.seekTo(target)
+            }
+        }
+        binding.gestures.onVolumeDelta = { delta ->
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val step = (delta * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).toInt()
+            if (step != 0) {
+                am.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    if (step > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                    AudioManager.FLAG_SHOW_UI,
+                )
+            }
+        }
+        binding.gestures.onBrightnessDelta = { delta ->
+            val lp = window.attributes
+            val current = if (lp.screenBrightness >= 0f) lp.screenBrightness else 0.5f
+            lp.screenBrightness = (current + delta).coerceIn(0.02f, 1f)
+            window.attributes = lp
+        }
+    }
+
+    private fun handleAction(action: String) {
+        when (action) {
+            "play_pause" -> engine.togglePlay()
+            "seek_fwd_10" -> seekBy(10_000)
+            "seek_fwd_30" -> seekBy(30_000)
+            "seek_back_10" -> seekBy(-10_000)
+            "seek_back_30" -> seekBy(-30_000)
+            "speed_1x" -> {
+                speedIndex = 0
+                engine.setSpeed(1f)
+                binding.speed.text = getString(R.string.speed_value, 1f)
+            }
+            "speed_2x" -> {
+                engine.setSpeed(2f)
+                binding.speed.text = getString(R.string.speed_value, 2f)
+            }
+            "aspect" -> cycleAspect()
+            "pip", "fullscreen" -> enterPip()
+            "audio_track" -> pickTrack(audio = true)
+            "subtitle_track" -> pickTrack(audio = false)
+        }
+    }
+
+    private fun seekBy(delta: Long) {
+        val target = (engine.player.time + delta).coerceIn(0, maxOf(durationMs, 0))
+        engine.seekTo(target)
     }
 
     private fun pickTrack(audio: Boolean) {
