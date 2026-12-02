@@ -52,6 +52,13 @@ class SettingsActivity : AppCompatActivity() {
         binding.importTheme.setOnClickListener { importTheme.launch(arrayOf("application/json", "text/*")) }
         binding.exportTheme.setOnClickListener { exportTheme.launch("theme.json") }
 
+        binding.fontScale.max = 200
+        binding.fontScale.progress = (theme.fontScale * 100).toInt()
+        binding.fontScale.setOnProgressChangedListener { _, progress, _ ->
+            theme = theme.copy(fontScale = progress / 100f)
+            store.save(theme)
+        }
+
         render()
     }
 
