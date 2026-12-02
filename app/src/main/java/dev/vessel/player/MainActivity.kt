@@ -1,5 +1,6 @@
 package dev.vessel.player
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Button
@@ -35,6 +36,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.pick.setOnClickListener { pick.launch(arrayOf("video/*", "audio/*")) }
+
+        if (intent.action == Intent.ACTION_VIEW) intent.data?.let { play(it) }
     }
 
     private fun play(uri: Uri) {
