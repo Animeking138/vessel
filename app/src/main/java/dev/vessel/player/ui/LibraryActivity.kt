@@ -14,6 +14,8 @@ import dev.vessel.player.R
 import dev.vessel.player.data.LibraryRepo
 import dev.vessel.player.data.MediaItem
 import dev.vessel.player.databinding.ActivityLibraryBinding
+import dev.vessel.player.theme.ThemeSpec
+import dev.vessel.player.theme.ThemeStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,6 +25,7 @@ class LibraryActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLibraryBinding
     private lateinit var adapter: MediaAdapter
     private var videos = true
+    private var theme = ThemeSpec()
 
     private val askPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -38,14 +41,27 @@ class LibraryActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         adapter = MediaAdapter(lifecycleScope) { PlayerActivity.start(this, it.uri, it.title) }
-        binding.grid.layoutManager = GridLayoutManager(this, 3)
         binding.grid.adapter = adapter
 
         binding.videos.setOnClickListener { videos = true; load() }
         binding.audio.setOnClickListener { videos = false; load() }
         binding.open.setOnClickListener { openFile.launch(arrayOf("video/*", "audio/*")) }
+        binding.settings.setOnClickListener { SettingsActivity.start(this) }
 
+        applyTheme()
         if (hasPermissions()) load() else askPermissions.launch(requiredPermissions())
+    }
+
+    private fun applyTheme() {
+        theme = ThemeStore(this).load()
+        binding.root.setBackgroundColor(theme.bg)
+        binding.title.setTextColor(theme.text)
+        binding.status.setTextColor(theme.textDim)
+        binding.videos.setTextColor(theme.primary)
+        binding.audio.setTextColor(theme.primary)
+        binding.open.setTextColor(theme.primary)
+        binding.settings.setTextColor(theme.textDim)
+        binding.grid.layoutManager = GridLayoutManager(this, theme.columns)
     }
 
     private fun hasPermissions(): Boolean = requiredPermissions().all {
@@ -74,6 +90,7 @@ class LibraryActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyTheme()
         load()
     }
 }

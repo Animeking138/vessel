@@ -3,6 +3,7 @@ package dev.vessel.player.ui
 import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -14,6 +15,7 @@ import dev.vessel.player.R
 import dev.vessel.player.data.Db
 import dev.vessel.player.databinding.ActivityPlayerBinding
 import dev.vessel.player.player.VlcEngine
+import dev.vessel.player.theme.ThemeStore
 
 class PlayerActivity : AppCompatActivity() {
 
@@ -45,6 +47,7 @@ class PlayerActivity : AppCompatActivity() {
         db = Db(this)
         engine = VlcEngine(this)
         engine.attach(binding.video)
+        applyTheme()
 
         engine.onPlaying = { playing -> binding.play.text = getString(if (playing) R.string.pause else R.string.play) }
         engine.onTime = { time, length ->
@@ -97,8 +100,7 @@ class PlayerActivity : AppCompatActivity() {
         openIntent(intent)
     }
 
-    private fun openIntent(intent: Intent) {
-        savePosition()
+    private fun openIntent(intent: Intent) {        savePosition()
         val newUri = IntentCompat.getParcelableExtra(intent, EXTRA_URI, Uri::class.java) ?: intent.data
         uri = newUri
         durationMs = 0
@@ -106,6 +108,18 @@ class PlayerActivity : AppCompatActivity() {
         binding.seek.progress = 0
         binding.time.text = format(0)
         newUri?.let { engine.open(this, it, db.position(it.toString())) }
+    }
+
+    private fun applyTheme() {
+        val theme = ThemeStore(this).load()
+        binding.root.setBackgroundColor(theme.bg)
+        binding.title.setTextColor(theme.text)
+        binding.time.setTextColor(theme.textDim)
+        listOf(binding.back, binding.play, binding.speed, binding.audio, binding.subs, binding.aspect, binding.pip)
+            .forEach { it.setTextColor(theme.text) }
+        binding.seek.progressTintList = ColorStateList.valueOf(theme.seekbar)
+        binding.seek.progressBackgroundTintList = ColorStateList.valueOf(theme.seekbarBuffer)
+        binding.seek.thumbTintList = ColorStateList.valueOf(theme.seekbar)
     }
 
     private fun pickTrack(audio: Boolean) {

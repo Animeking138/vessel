@@ -16,4 +16,12 @@
     <string name="speed_value">%.2fx</string>
     <string name="audio_track">Audio track</string>
     <string name="subtitle_track">Subtitle track</string>
+    <string name="settings">Theme</string>
+    <string name="presets">Presets</string>
+    <string name="gestures">Gestures</string>
+    <string name="import_theme">Import</string>
+    <string name="export_theme">Export</string>
+    <string name="theme_applied">Applied: %s</string>
+    <string name="export_done">Exported</string>
+    <string name="import_failed">Could not read that theme</string>
 </resources>
