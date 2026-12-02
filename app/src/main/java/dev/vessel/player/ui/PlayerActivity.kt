@@ -34,8 +34,8 @@ class PlayerActivity : AppCompatActivity() {
     private var uri: Uri? = null
     private var durationMs = 0L
     private var userSeeking = false
-    private var history = ArrayList<Uri>()
-    private var historyIndex = -1
+    private var queue: ArrayList<Uri> = ArrayList()
+    private var queueIndex = 0
 
     private val speeds = floatArrayOf(1f, 1.25f, 1.5f, 2f, 0.75f)
     private var speedIndex = 0
@@ -66,7 +66,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         playingListener = playState
         engine.addPlayingListener(playState)
-        engine.onEnded = { if (historyIndex < history.lastIndex) playNext() }
+        engine.onEnded = { if (queueIndex + 1 < queue.lastIndex) playNext() }
         engine.onTime = { time, length ->
             durationMs = length
             binding.gestures.durationMs = length
@@ -130,9 +130,12 @@ class PlayerActivity : AppCompatActivity() {
         binding.seek.progress = 0
         binding.time.text = format(0)
         newUri?.let {
-            if (history.isEmpty() || history.lastOrNull()?.toString() != it.toString()) history.add(it)
-            historyIndex = history.lastIndex
-            openHistory(it)
+            val items = intent.getParcelableArrayListExtra<Uri>(EXTRA_QUEUE) ?: arrayListOf(it)
+            queue.clear()
+            items.forEach { queue.add(it) }
+            val idx = items.indexOf(it)
+            queueIndex = if (idx >= 0) idx else 0
+            openQueue(it)
         }
     }
 
@@ -230,22 +233,23 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun playNext() {
-        if (history.isEmpty()) return
-        val nextIndex = historyIndex + 1
-        if (nextIndex > history.lastIndex) return
-        historyIndex = nextIndex
-        openHistory(history[historyIndex])
+        if (queue.isEmpty()) return
+        val nextIndex = queueIndex + 1
+        if (nextIndex >= queue.lastIndex) return
+        queueIndex = nextIndex
+        openQueue(queue[queueIndex])
     }
 
     private fun playPrev() {
-        if (history.isEmpty()) return
-        val prevIndex = maxOf(historyIndex - 1, 0)
-        historyIndex = prevIndex
-        openHistory(history[prevIndex])
+        if (queue.isEmpty()) return
+        val prevIndex = maxOf(queueIndex - 1, 0)
+        if (prevIndex == queueIndex) return
+        queueIndex = prevIndex
+        openQueue(queue[queueIndex])
     }
 
-    private fun openHistory(uri: Uri) {
-        historyIndex = history.indexOf(uri)
+    private fun openQueue(uri: Uri) {
+        queueIndex = queue.indexOf(uri)
         this.uri = uri
         durationMs = 0
         binding.seek.progress = 0
@@ -313,12 +317,14 @@ class PlayerActivity : AppCompatActivity() {
         private const val EXTRA_URI = "uri"
         private const val EXTRA_TITLE = "title"
 
-        fun start(context: Context, uri: Uri, title: String?) {
-            context.startActivity(
-                Intent(context, PlayerActivity::class.java)
-                    .putExtra(EXTRA_URI, uri)
-                    .putExtra(EXTRA_TITLE, title)
-            )
+        fun start(context: Context, uri: Uri, title: String?, queue: List<Uri>? = null) {
+            val intent = Intent(context, PlayerActivity::class.java)
+                .putExtra(EXTRA_URI, uri)
+                .putExtra(EXTRA_TITLE, title)
+            if (queue != null) intent.putExtra(EXTRA_QUEUE, ArrayList(queue))
+            context.startActivity(intent)
         }
+
+        private const val EXTRA_QUEUE = "queue"
     }
 }

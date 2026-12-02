@@ -26,6 +26,7 @@ class LibraryActivity : AppCompatActivity() {
     private lateinit var adapter: MediaAdapter
     private var videos = true
     private var theme = ThemeSpec()
+    private var items = ArrayList<MediaItem>()
 
     private val askPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -40,7 +41,7 @@ class LibraryActivity : AppCompatActivity() {
         binding = ActivityLibraryBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        adapter = MediaAdapter(lifecycleScope) { PlayerActivity.start(this, it.uri, it.title) }
+        adapter = MediaAdapter(lifecycleScope) { PlayerActivity.start(this, it.uri, it.title, items.map { it.uri }) }
         binding.grid.adapter = adapter
 
         binding.videos.setOnClickListener { videos = true; load() }
@@ -79,11 +80,12 @@ class LibraryActivity : AppCompatActivity() {
         if (!hasPermissions()) return
         binding.status.text = null
         lifecycleScope.launch {
-            val items: List<MediaItem> = withContext(Dispatchers.IO) {
+            val loaded: List<MediaItem> = withContext(Dispatchers.IO) {
                 val repo = LibraryRepo(contentResolver)
                 if (videos) repo.videos() else repo.audio()
             }
-            adapter.submit(items)
+            items = loaded
+            adapter.submit(loaded)
             binding.status.text = if (items.isEmpty()) getString(R.string.library_empty) else null
         }
     }
