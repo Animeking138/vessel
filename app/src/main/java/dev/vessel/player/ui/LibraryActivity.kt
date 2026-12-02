@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import dev.vessel.player.R
 import dev.vessel.player.data.LibraryRepo
 import dev.vessel.player.data.MediaItem
 import dev.vessel.player.databinding.ActivityLibraryBinding
