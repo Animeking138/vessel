@@ -16,7 +16,7 @@
     <string name="speed_value">%.2fx</string>
     <string name="audio_track">Audio track</string>
     <string name="subtitle_track">Subtitle track</string>
-        <string name="settings">Theme</string>
+    <string name="settings">Theme</string>
     <string name="sleep">Sleep</string>
     <string name="next">Next</string>
     <string name="prev">Prev</string>

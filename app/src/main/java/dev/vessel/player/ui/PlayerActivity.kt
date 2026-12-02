@@ -101,6 +101,7 @@ class PlayerActivity : AppCompatActivity() {
         binding.play.setOnClickListener {
             sleepAt = 0
             engine.togglePlay()
+        }
         binding.back.setOnClickListener { finish() }
         binding.speed.setOnClickListener {
             speedIndex = (speedIndex + 1) % speeds.size
@@ -343,7 +344,6 @@ class PlayerActivity : AppCompatActivity() {
     companion object {
         private const val EXTRA_URI = "uri"
         private const val EXTRA_TITLE = "title"
-        private const val EXTRA_QUEUE = "queue"
 
         fun start(context: Context, uri: Uri, title: String?, queue: List<Uri>? = null) {
             val intent = Intent(context, PlayerActivity::class.java)
@@ -352,5 +352,7 @@ class PlayerActivity : AppCompatActivity() {
             if (queue != null) intent.putExtra(EXTRA_QUEUE, ArrayList(queue))
             context.startActivity(intent)
         }
+
+        private const val EXTRA_QUEUE = "queue"
     }
 }
