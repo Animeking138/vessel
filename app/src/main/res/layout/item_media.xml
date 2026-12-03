@@ -5,19 +5,41 @@
     android:orientation="vertical"
     android:padding="4dp">
 
-    <ImageView
-        android:id="@+id/thumb"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="110dp"
-        android:scaleType="centerCrop" />
+        android:layout_height="112dp">
+
+        <ImageView
+            android:id="@+id/thumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/duration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_duration_badge"
+            android:paddingStart="5dp"
+            android:paddingTop="1dp"
+            android:paddingEnd="5dp"
+            android:paddingBottom="1dp"
+            android:textColor="@android:color/white"
+            android:textSize="10sp" />
+
+    </FrameLayout>
 
     <TextView
         android:id="@+id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
-        android:maxLines="1"
-        android:paddingTop="4dp"
+        android:maxLines="2"
+        android:paddingStart="2dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="2dp"
         android:textColor="#DDDDDD"
         android:textSize="12sp" />
 

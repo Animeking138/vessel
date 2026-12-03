@@ -1,38 +1,44 @@
 package dev.vessel.player.ui
 
 import android.content.ContentResolver
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
-import android.net.Uri
+import android.graphics.Outline
 import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import dev.vessel.player.R
 import dev.vessel.player.data.MediaItem
 import dev.vessel.player.databinding.ItemMediaBinding
+import dev.vessel.player.theme.ThemeSpec
+import dev.vessel.player.util.formatDuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Grid tiles: rounded thumbnail, duration badge, optional title, themed placeholder icons. */
 class MediaAdapter(
     private val scope: CoroutineScope,
     private val onClick: (MediaItem) -> Unit,
-) : RecyclerView.Adapter<MediaAdapter.Holder>() {
+) : ListAdapter<MediaItem, MediaAdapter.Holder>(Diff) {
 
-    private val items = ArrayList<MediaItem>()
-    private val thumbs = LruCache<Long, Bitmap>(80)
+    private var theme = ThemeSpec()
+    private val thumbs = LruCache<String, Bitmap>(64)
 
-    fun submit(list: List<MediaItem>) {
-        items.clear()
-        items.addAll(list)
-        notifyDataSetChanged()
+    fun setTheme(spec: ThemeSpec) {
+        theme = spec
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
     }
-
-    override fun getItemCount() = items.size
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemMediaBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -40,24 +46,64 @@ class MediaAdapter(
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        val item = items[position]
-        holder.binding.title.text = item.title
-        holder.binding.thumb.tag = item.id
-        holder.binding.thumb.setImageDrawable(null)
-        holder.binding.thumb.setBackgroundColor(0xFF1C1C22.toInt())
-        holder.binding.root.setOnClickListener { onClick(item) }
+        holder.bind(getItem(position))
+    }
 
-        val cached = thumbs.get(item.id)
-        if (cached != null) {
-            holder.binding.thumb.setImageBitmap(cached)
-            return
+    inner class Holder(private val binding: ItemMediaBinding) : RecyclerView.ViewHolder(binding.root) {
+
+        private val density = binding.root.resources.displayMetrics.density
+
+        fun bind(item: MediaItem) {
+            val radius = theme.cornerRadius * density
+            binding.thumb.clipToOutline = radius > 0f
+            binding.thumb.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radius)
+                }
+            }
+            binding.thumb.setBackgroundColor(theme.surface)
+            binding.thumb.tag = item.uri.toString()
+
+            binding.title.visibility = if (theme.showTitles) View.VISIBLE else View.GONE
+            binding.title.text = item.title
+            binding.title.setTextColor(theme.text)
+            binding.title.textSize = 12f * theme.fontScale
+
+            binding.duration.visibility = if (item.durationMs > 0) View.VISIBLE else View.GONE
+            binding.duration.text = formatDuration(item.durationMs)
+            binding.duration.setTextColor(theme.text)
+            binding.duration.backgroundTintList = ColorStateList.valueOf(theme.scrim)
+
+            binding.root.setOnClickListener { onClick(item) }
+
+            val cached = thumbs.get(item.uri.toString())
+            if (cached != null) {
+                showBitmap(cached)
+            } else {
+                showPlaceholder(item)
+                if (item.isVideo) loadThumbnail(item)
+            }
         }
-        val resolver = holder.binding.root.context.contentResolver
-        scope.launch {
-            val bitmap = withContext(Dispatchers.IO) { thumbnail(resolver, item) }
-            if (bitmap != null) {
-                thumbs.put(item.id, bitmap)
-                if (holder.binding.thumb.tag == item.id) holder.binding.thumb.setImageBitmap(bitmap)
+
+        private fun showBitmap(bitmap: Bitmap) {
+            binding.thumb.imageTintList = null
+            binding.thumb.scaleType = ImageView.ScaleType.CENTER_CROP
+            binding.thumb.setImageBitmap(bitmap)
+        }
+
+        private fun showPlaceholder(item: MediaItem) {
+            binding.thumb.setImageResource(if (item.isVideo) R.drawable.ic_movie else R.drawable.ic_music_note)
+            binding.thumb.scaleType = ImageView.ScaleType.CENTER
+            binding.thumb.imageTintList = ColorStateList.valueOf(theme.textDim)
+        }
+
+        private fun loadThumbnail(item: MediaItem) {
+            val token = item.uri.toString()
+            val resolver = binding.root.context.contentResolver
+            scope.launch {
+                val bitmap = withContext(Dispatchers.IO) { thumbnail(resolver, item) } ?: return@launch
+                thumbs.put(token, bitmap)
+                if (binding.thumb.tag == token) showBitmap(bitmap)
             }
         }
     }
@@ -67,7 +113,7 @@ class MediaAdapter(
         if (!item.isVideo) return null
         return try {
             if (Build.VERSION.SDK_INT >= 29) {
-                resolver.loadThumbnail(item.uri, Size(360, 202), null)
+                resolver.loadThumbnail(item.uri, Size(320, 180), null)
             } else {
                 MediaStore.Video.Thumbnails.getThumbnail(
                     resolver, item.id, MediaStore.Video.Thumbnails.MINI_KIND, null
@@ -78,5 +124,8 @@ class MediaAdapter(
         }
     }
 
-    class Holder(val binding: ItemMediaBinding) : RecyclerView.ViewHolder(binding.root)
+    private object Diff : DiffUtil.ItemCallback<MediaItem>() {
+        override fun areItemsTheSame(oldItem: MediaItem, newItem: MediaItem) = oldItem.uri == newItem.uri
+        override fun areContentsTheSame(oldItem: MediaItem, newItem: MediaItem) = oldItem == newItem
+    }
 }

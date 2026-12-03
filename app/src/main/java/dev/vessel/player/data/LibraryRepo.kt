@@ -3,6 +3,7 @@ package dev.vessel.player.data
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 
 data class MediaItem(
@@ -37,7 +38,12 @@ class LibraryRepo(private val resolver: ContentResolver) {
     ): List<MediaItem> {
         val projection = arrayOf(MediaStore.MediaColumns._ID, nameColumn, durationColumn)
         val sort = "${MediaStore.MediaColumns.DATE_ADDED} DESC"
-        return resolver.query(collection, projection, null, null, sort)?.use { c ->
+        val selection = if (Build.VERSION.SDK_INT >= 30) {
+            "${MediaStore.MediaColumns.IS_PENDING}=0 AND ${MediaStore.MediaColumns.IS_TRASHED}=0"
+        } else {
+            null
+        }
+        return resolver.query(collection, projection, selection, null, sort)?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
             val nameCol = c.getColumnIndexOrThrow(nameColumn)
             val durCol = c.getColumnIndexOrThrow(durationColumn)

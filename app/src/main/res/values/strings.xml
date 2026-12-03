@@ -6,6 +6,15 @@
     <string name="audio">Audio</string>
     <string name="open">Open</string>
     <string name="library_empty">Nothing here yet.</string>
+    <string name="library_empty_videos">No videos found on this device.</string>
+    <string name="library_empty_audio">No audio tracks found on this device.</string>
+    <string name="library_count_videos">%1$d videos</string>
+    <string name="library_count_audio">%1$d audio tracks</string>
+    <string name="library_audio_blocked">Audio access was not granted. Allow it to list music.</string>
+    <string name="permission_title">Library access needed</string>
+    <string name="permission_body">Vessel reads the media already on your device. Nothing is uploaded or collected.</string>
+    <string name="grant_access">Allow access</string>
+    <string name="open_settings">Open settings</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="close">Close</string>
