@@ -135,6 +135,9 @@ class VlcEngine(context: Context) {
     fun audioTracks(): Array<MediaPlayer.TrackDescription> = player.audioTracks ?: emptyArray<MediaPlayer.TrackDescription>()
     fun subtitleTracks(): Array<MediaPlayer.TrackDescription> = player.spuTracks ?: emptyArray<MediaPlayer.TrackDescription>()
 
+    val currentAudioTrack: Int get() = player.audioTrack
+    val currentSubtitleTrack: Int get() = player.spuTrack
+
     fun setAudioTrack(id: Int) {
         player.audioTrack = id
     }
