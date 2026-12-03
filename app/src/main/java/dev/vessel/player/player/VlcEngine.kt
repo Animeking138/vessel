@@ -3,6 +3,8 @@ package dev.vessel.player.player
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.util.Log
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -15,6 +17,10 @@ class VlcEngine(context: Context) {
     val player = MediaPlayer(libVlc)
 
     private var pfd: ParcelFileDescriptor? = null
+
+    /** Resume seek is deferred until the demuxer is playing; seeking earlier stalls libVLC. */
+    private var pendingSeekMs = -1L
+    private var openedAt = 0L
 
     var currentUri: Uri? = null
     var title: String? = null
@@ -37,16 +43,26 @@ class VlcEngine(context: Context) {
     init {
         player.setEventListener { event ->
             when (event.type) {
-                MediaPlayer.Event.Playing -> notifyPlaying(true)
-                MediaPlayer.Event.Paused,
-                MediaPlayer.Event.Stopped,
-                MediaPlayer.Event.EndReached,
-                -> {
-                    notifyPlaying(false)
-                    if (event.type == MediaPlayer.Event.EndReached) onEnded?.invoke()
+                MediaPlayer.Event.Playing -> {
+                    logFirstFrame()
+                    applyPendingSeek()
+                    notifyPlaying(true)
                 }
 
-                MediaPlayer.Event.TimeChanged -> onTime?.invoke(event.timeChanged, player.length)
+                MediaPlayer.Event.Paused,
+                MediaPlayer.Event.Stopped,
+                -> notifyPlaying(false)
+
+                MediaPlayer.Event.EndReached -> {
+                    pendingSeekMs = -1L
+                    notifyPlaying(false)
+                    onEnded?.invoke()
+                }
+
+                MediaPlayer.Event.TimeChanged -> {
+                    applyPendingSeek()
+                    onTime?.invoke(event.timeChanged, player.length)
+                }
             }
         }
     }
@@ -61,6 +77,7 @@ class VlcEngine(context: Context) {
     }
 
     fun stop() {
+        pendingSeekMs = -1L
         player.stop()
     }
 
@@ -68,6 +85,9 @@ class VlcEngine(context: Context) {
     fun open(context: Context, uri: Uri, startMs: Long = 0) {
         closeFd()
         currentUri = uri
+        pendingSeekMs = startMs
+        openedAt = SystemClock.elapsedRealtime()
+        Log.d(TAG, "open $uri")
         val media = if (uri.scheme == "content") {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return
             pfd = descriptor
@@ -79,7 +99,20 @@ class VlcEngine(context: Context) {
         player.media = media
         media.release()
         player.play()
-        if (startMs > 0) player.time = startMs
+    }
+
+    private fun logFirstFrame() {
+        if (openedAt == 0L) return
+        Log.d(TAG, "first frame after ${SystemClock.elapsedRealtime() - openedAt} ms")
+        openedAt = 0L
+    }
+
+    private fun applyPendingSeek() {
+        val target = pendingSeekMs
+        if (target <= 0) return
+        pendingSeekMs = -1L
+        val length = player.length
+        player.time = if (length > 0) target.coerceAtMost(length - 1_000) else target
     }
 
     fun togglePlay() {
@@ -98,8 +131,9 @@ class VlcEngine(context: Context) {
         player.aspectRatio = aspect
     }
 
-    fun audioTracks(): Array<MediaPlayer.TrackDescription> = player.audioTracks
-    fun subtitleTracks(): Array<MediaPlayer.TrackDescription> = player.spuTracks
+    // libVLC returns null for the track arrays until a media with tracks is loaded.
+    fun audioTracks(): Array<MediaPlayer.TrackDescription> = player.audioTracks ?: emptyArray<MediaPlayer.TrackDescription>()
+    fun subtitleTracks(): Array<MediaPlayer.TrackDescription> = player.spuTracks ?: emptyArray<MediaPlayer.TrackDescription>()
 
     fun setAudioTrack(id: Int) {
         player.audioTrack = id
@@ -119,5 +153,9 @@ class VlcEngine(context: Context) {
     private fun closeFd() {
         pfd?.close()
         pfd = null
+    }
+
+    companion object {
+        private const val TAG = "Vessel"
     }
 }

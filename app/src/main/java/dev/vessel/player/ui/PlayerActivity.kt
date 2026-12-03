@@ -12,13 +12,16 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.OpenableColumns
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.lifecycleScope
 import dev.vessel.player.R
 import dev.vessel.player.VesselApp
 import dev.vessel.player.data.Db
@@ -27,6 +30,10 @@ import dev.vessel.player.player.PlaybackService
 import dev.vessel.player.player.VlcEngine
 import dev.vessel.player.theme.ThemeSpec
 import dev.vessel.player.theme.ThemeStore
+import dev.vessel.player.util.formatDuration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 class PlayerActivity : AppCompatActivity() {
@@ -39,6 +46,7 @@ class PlayerActivity : AppCompatActivity() {
     private var durationMs = 0L
     private var userSeeking = false
     private var queue: ArrayList<Uri> = ArrayList()
+    private val queueTitles = HashMap<String, String>()
     private var queueIndex = 0
     private val handler = Handler(Looper.getMainLooper())
     private var sleepAt = 0L
@@ -72,7 +80,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         playingListener = playState
         engine.addPlayingListener(playState)
-        engine.onEnded = { if (queueIndex + 1 < queue.lastIndex) playNext() }
+        engine.onEnded = { playNext() }
         engine.onTime = { time, length ->
             durationMs = length
             binding.gestures.durationMs = length
@@ -138,22 +146,33 @@ class PlayerActivity : AppCompatActivity() {
         openIntent(intent)
     }
 
-    private fun openIntent(intent: Intent) {        savePosition()
+    private fun openIntent(intent: Intent) {
+        savePosition()
         val newUri = IntentCompat.getParcelableExtra(intent, EXTRA_URI, Uri::class.java) ?: intent.data
-        uri = newUri
         durationMs = 0
-        binding.title.text = intent.getStringExtra(EXTRA_TITLE) ?: newUri?.lastPathSegment.orEmpty()
-        engine.title = binding.title.text.toString()
         binding.seek.progress = 0
         binding.time.text = format(0)
-        newUri?.let {
-            val items = intent.getParcelableArrayListExtra<Uri>(EXTRA_QUEUE) ?: arrayListOf(it)
-            queue.clear()
-            items.forEach { queue.add(it) }
-            val idx = items.indexOf(it)
-            queueIndex = if (idx >= 0) idx else 0
-            openQueue(it)
+
+        if (newUri == null) {
+            uri = null
+            setTitle("")
+            return
         }
+
+        val items = (intent.getParcelableArrayListExtra<Uri>(EXTRA_QUEUE) ?: arrayListOf(newUri))
+            .filterNotNull()
+        queue.clear()
+        queue.addAll(items)
+
+        queueTitles.clear()
+        intent.getStringArrayListExtra(EXTRA_QUEUE_TITLES)?.forEachIndexed { index, title ->
+            items.getOrNull(index)?.let { if (title.isNotBlank()) queueTitles[it.toString()] = title }
+        }
+        intent.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() }?.let {
+            queueTitles.putIfAbsent(newUri.toString(), it)
+        }
+
+        openAt(items.indexOf(newUri).takeIf { it >= 0 } ?: 0)
     }
 
     private fun applyTheme() {
@@ -251,30 +270,57 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun playNext() {
-        if (queue.isEmpty()) return
-        val nextIndex = queueIndex + 1
-        if (nextIndex >= queue.lastIndex) return
-        queueIndex = nextIndex
-        openQueue(queue[queueIndex])
+        if (queueIndex + 1 <= queue.lastIndex) openAt(queueIndex + 1)
     }
 
     private fun playPrev() {
-        if (queue.isEmpty()) return
-        val prevIndex = maxOf(queueIndex - 1, 0)
-        if (prevIndex == queueIndex) return
-        queueIndex = prevIndex
-        openQueue(queue[queueIndex])
+        if (queueIndex > 0) openAt(queueIndex - 1)
     }
 
-    private fun openQueue(uri: Uri) {
-        queueIndex = queue.indexOf(uri)
-        this.uri = uri
+    private fun openAt(index: Int) {
+        val target = queue.getOrNull(index) ?: return
+        queueIndex = index
+        uri = target
         durationMs = 0
         binding.seek.progress = 0
         binding.time.text = format(0)
-        binding.title.text = uri?.lastPathSegment
-        engine.open(this, uri, db.position(uri.toString()))
+        showTitle(target)
+        engine.open(this, target, db.position(target.toString()))
         PlaybackService.start(this)
+    }
+
+    /** Content URIs end in a numeric id, so resolve the real display name instead. */
+    private fun showTitle(target: Uri) {
+        val known = queueTitles[target.toString()]
+        if (known != null) {
+            setTitle(known)
+        } else if (target.scheme == "content") {
+            setTitle("")
+            resolveTitle(target)
+        } else {
+            setTitle(target.lastPathSegment.orEmpty())
+        }
+    }
+
+    private fun setTitle(text: String) {
+        binding.title.text = text
+        engine.title = text
+    }
+
+    private fun resolveTitle(target: Uri) {
+        lifecycleScope.launch {
+            val name = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver
+                        .query(target, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                }.getOrNull()
+            }
+            if (!name.isNullOrBlank() && uri == target && queueTitles[target.toString()] == null) {
+                queueTitles[target.toString()] = name
+                setTitle(name)
+            }
+        }
     }
 
     private fun seekBy(delta: Long) {
@@ -294,7 +340,14 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun pickTrack(audio: Boolean) {
         val tracks = if (audio) engine.audioTracks() else engine.subtitleTracks()
-        if (tracks == null || tracks.isEmpty()) return
+        if (tracks.isEmpty()) {
+            Toast.makeText(
+                this,
+                if (audio) R.string.no_audio_tracks else R.string.no_subtitle_tracks,
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
         val labels = tracks.map { it.name ?: "Track ${it.id}" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(if (audio) R.string.audio_track else R.string.subtitle_track)
@@ -320,10 +373,7 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun format(ms: Long): String {
-        val totalSeconds = ms / 1000
-        return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
-    }
+    private fun format(ms: Long): String = formatDuration(ms)
 
     override fun onPause() {
         super.onPause()
@@ -345,14 +395,22 @@ class PlayerActivity : AppCompatActivity() {
         private const val EXTRA_URI = "uri"
         private const val EXTRA_TITLE = "title"
 
-        fun start(context: Context, uri: Uri, title: String?, queue: List<Uri>? = null) {
+        fun start(
+            context: Context,
+            uri: Uri,
+            title: String?,
+            queue: List<Uri>? = null,
+            titles: List<String>? = null,
+        ) {
             val intent = Intent(context, PlayerActivity::class.java)
                 .putExtra(EXTRA_URI, uri)
                 .putExtra(EXTRA_TITLE, title)
             if (queue != null) intent.putExtra(EXTRA_QUEUE, ArrayList(queue))
+            if (titles != null) intent.putStringArrayListExtra(EXTRA_QUEUE_TITLES, ArrayList(titles))
             context.startActivity(intent)
         }
 
         private const val EXTRA_QUEUE = "queue"
+        private const val EXTRA_QUEUE_TITLES = "queueTitles"
     }
 }

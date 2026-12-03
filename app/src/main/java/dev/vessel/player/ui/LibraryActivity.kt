@@ -53,7 +53,13 @@ class LibraryActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         adapter = MediaAdapter(lifecycleScope) { item ->
-            PlayerActivity.start(this, item.uri, item.title, items.map { it.uri })
+            PlayerActivity.start(
+                this,
+                item.uri,
+                item.title,
+                items.map { it.uri },
+                items.map { it.title },
+            )
         }
         binding.grid.adapter = adapter
 
