@@ -3,7 +3,6 @@ package dev.vessel.player.ui
 import android.content.ContentResolver
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
-import android.graphics.Outline
 import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
@@ -11,8 +10,8 @@ import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import android.widget.ImageView
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -26,7 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Grid tiles: rounded thumbnail, duration badge, optional title, themed placeholder icons. */
+/** Grid tiles: rounded artwork, duration badge, title, and a themed placeholder. */
 class MediaAdapter(
     private val scope: CoroutineScope,
     private val onClick: (MediaItem) -> Unit,
@@ -54,26 +53,28 @@ class MediaAdapter(
         private val density = binding.root.resources.displayMetrics.density
 
         fun bind(item: MediaItem) {
-            val radius = theme.cornerRadius * density
-            binding.thumb.clipToOutline = radius > 0f
-            binding.thumb.outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) {
-                    outline.setRoundRect(0, 0, view.width, view.height, radius)
-                }
-            }
+            binding.thumbCard.radius = theme.cornerRadius * density
+            binding.thumbCard.setCardBackgroundColor(theme.surface)
+            binding.thumbCard.strokeWidth = 0
+            binding.thumbCard.rippleColor = ColorStateList.valueOf(
+                ColorUtils.setAlphaComponent(theme.primary, 0x55)
+            )
+            binding.thumbFrame.ratio = if (item.isVideo) 16f / 9f else 1f
             binding.thumb.setBackgroundColor(theme.surface)
             binding.thumb.tag = item.uri.toString()
 
             binding.title.visibility = if (theme.showTitles) View.VISIBLE else View.GONE
             binding.title.text = item.title
             binding.title.setTextColor(theme.text)
-            binding.title.textSize = 12f * theme.fontScale
+            binding.title.textSize = 13f * theme.fontScale
 
             binding.duration.visibility = if (item.durationMs > 0) View.VISIBLE else View.GONE
             binding.duration.text = formatDuration(item.durationMs)
             binding.duration.setTextColor(theme.text)
             binding.duration.backgroundTintList = ColorStateList.valueOf(theme.scrim)
+            binding.duration.textSize = 10f * theme.fontScale
 
+            binding.thumbCard.setOnClickListener { onClick(item) }
             binding.root.setOnClickListener { onClick(item) }
 
             val cached = thumbs.get(item.uri.toString())
@@ -113,7 +114,7 @@ class MediaAdapter(
         if (!item.isVideo) return null
         return try {
             if (Build.VERSION.SDK_INT >= 29) {
-                resolver.loadThumbnail(item.uri, Size(320, 180), null)
+                resolver.loadThumbnail(item.uri, Size(480, 270), null)
             } else {
                 MediaStore.Video.Thumbnails.getThumbnail(
                     resolver, item.id, MediaStore.Video.Thumbnails.MINI_KIND, null

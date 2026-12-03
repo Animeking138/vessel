@@ -6,19 +6,19 @@ import org.json.JSONObject
 /** One theme.json. Missing keys fall back to defaults, so old configs never break. */
 data class ThemeSpec(
     val name: String = "Midnight Glass",
-    val bg: Int = 0xFF000000.toInt(),
-    val surface: Int = 0xFF101014.toInt(),
-    val primary: Int = 0xFF7C4DFF.toInt(),
-    val onPrimary: Int = 0xFFFFFFFF.toInt(),
-    val text: Int = 0xFFEDEDED.toInt(),
-    val textDim: Int = 0xFF9A9AA5.toInt(),
-    val seekbar: Int = 0xFF7C4DFF.toInt(),
-    val seekbarBuffer: Int = 0xFF3A3A44.toInt(),
-    val scrim: Int = 0xCC000000.toInt(),
+    val bg: Int = 0xFF0B0B10.toInt(),
+    val surface: Int = 0xFF16161D.toInt(),
+    val primary: Int = 0xFFC7B0FF.toInt(),
+    val onPrimary: Int = 0xFF1D1B20.toInt(),
+    val text: Int = 0xFFF3EEF9.toInt(),
+    val textDim: Int = 0xFFA8A2B8.toInt(),
+    val seekbar: Int = 0xFFC7B0FF.toInt(),
+    val seekbarBuffer: Int = 0xFF3A3546.toInt(),
+    val scrim: Int = 0xE60B0B10.toInt(),
     val fontScale: Float = 1f,
-    val columns: Int = 3,
+    val columns: Int = 2,
     val showTitles: Boolean = true,
-    val cornerRadius: Int = 12,
+    val cornerRadius: Int = 16,
     val buttons: List<String> = DEFAULT_BUTTONS,
     val gestures: Map<String, String> = DEFAULT_GESTURES,
 ) {
@@ -123,33 +123,93 @@ object Themes {
     val midnight = ThemeSpec()
 
     val amoled = ThemeSpec(
-        name = "AMOLED Minimal",
+        name = "AMOLED Pure",
         bg = 0xFF000000.toInt(),
-        surface = 0xFF000000.toInt(),
-        primary = 0xFFFFFFFF.toInt(),
-        onPrimary = 0xFF000000.toInt(),
-        text = 0xFFFFFFFF.toInt(),
-        textDim = 0xFF666666.toInt(),
-        seekbar = 0xFFFFFFFF.toInt(),
-        seekbarBuffer = 0xFF222222.toInt(),
+        surface = 0xFF09090B.toInt(),
+        primary = 0xFFD0BCFF.toInt(),
+        onPrimary = 0xFF1C1B1F.toInt(),
+        text = 0xFFF7F7FA.toInt(),
+        textDim = 0xFF8E8E96.toInt(),
+        seekbar = 0xFFD0BCFF.toInt(),
+        seekbarBuffer = 0xFF2A2A30.toInt(),
         scrim = 0xE6000000.toInt(),
         columns = 2,
-        cornerRadius = 0,
+        cornerRadius = 4,
     )
 
     val classic = ThemeSpec(
         name = "Classic Dark",
-        bg = 0xFF14161A.toInt(),
-        surface = 0xFF1E222A.toInt(),
-        primary = 0xFF4FC3F7.toInt(),
-        onPrimary = 0xFF00131C.toInt(),
-        text = 0xFFE6EAF0.toInt(),
-        textDim = 0xFF8B95A5.toInt(),
-        seekbar = 0xFF4FC3F7.toInt(),
+        bg = 0xFF0F1115.toInt(),
+        surface = 0xFF191D24.toInt(),
+        primary = 0xFF67D4F5.toInt(),
+        onPrimary = 0xFF00212B.toInt(),
+        text = 0xFFE8EEF5.toInt(),
+        textDim = 0xFF93A1B3.toInt(),
+        seekbar = 0xFF67D4F5.toInt(),
         seekbarBuffer = 0xFF2C333F.toInt(),
-        columns = 4,
-        cornerRadius = 6,
+        columns = 3,
+        cornerRadius = 12,
     )
 
-    val presets = listOf(midnight, amoled, classic)
+    val tokyo = ThemeSpec(
+        name = "Tokyo Night",
+        bg = 0xFF1A1B26.toInt(),
+        surface = 0xFF24283B.toInt(),
+        primary = 0xFF7AA2F7.toInt(),
+        onPrimary = 0xFF16161E.toInt(),
+        text = 0xFFC0CAF5.toInt(),
+        textDim = 0xFF7A83A8.toInt(),
+        seekbar = 0xFF7AA2F7.toInt(),
+        seekbarBuffer = 0xFF3B4261.toInt(),
+        scrim = 0xE61A1B26.toInt(),
+        columns = 3,
+        cornerRadius = 14,
+    )
+
+    val nord = ThemeSpec(
+        name = "Nord",
+        bg = 0xFF2E3440.toInt(),
+        surface = 0xFF3B4252.toInt(),
+        primary = 0xFF88C0D0.toInt(),
+        onPrimary = 0xFF2E3440.toInt(),
+        text = 0xFFECEFF4.toInt(),
+        textDim = 0xFFA3ABB8.toInt(),
+        seekbar = 0xFF88C0D0.toInt(),
+        seekbarBuffer = 0xFF4C566A.toInt(),
+        scrim = 0xE62E3440.toInt(),
+        columns = 3,
+        cornerRadius = 10,
+    )
+
+    val rosePine = ThemeSpec(
+        name = "Rosé Pine",
+        bg = 0xFF191724.toInt(),
+        surface = 0xFF1F1D2E.toInt(),
+        primary = 0xFFEBBCBA.toInt(),
+        onPrimary = 0xFF191724.toInt(),
+        text = 0xFFE0DEF4.toInt(),
+        textDim = 0xFF908CAA.toInt(),
+        seekbar = 0xFFEBBCBA.toInt(),
+        seekbarBuffer = 0xFF403D52.toInt(),
+        scrim = 0xE6191724.toInt(),
+        columns = 2,
+        cornerRadius = 18,
+    )
+
+    val gruvbox = ThemeSpec(
+        name = "Gruvbox",
+        bg = 0xFF1D2021.toInt(),
+        surface = 0xFF282828.toInt(),
+        primary = 0xFFFABD2F.toInt(),
+        onPrimary = 0xFF1D2021.toInt(),
+        text = 0xFFEBDBB2.toInt(),
+        textDim = 0xFFA89984.toInt(),
+        seekbar = 0xFFFABD2F.toInt(),
+        seekbarBuffer = 0xFF3C3836.toInt(),
+        scrim = 0xE61D2021.toInt(),
+        columns = 3,
+        cornerRadius = 8,
+    )
+
+    val presets = listOf(midnight, amoled, classic, tokyo, nord, rosePine, gruvbox)
 }

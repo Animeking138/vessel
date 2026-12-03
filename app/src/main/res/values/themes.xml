@@ -2,6 +2,17 @@
 <resources>
     <style name="Theme.Vessel" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">#C7B0FF</item>
+        <item name="colorPrimary">#C7B0FF</item>
+        <item name="colorOnPrimary">#1D1B20</item>
+        <item name="colorSurface">#16161D</item>
+        <item name="colorOnSurface">#F3EEF9</item>
     </style>
 </resources>
