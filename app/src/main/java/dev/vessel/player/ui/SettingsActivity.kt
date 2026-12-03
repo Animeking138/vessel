@@ -150,12 +150,12 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun styleSlider() {
-        binding.fontScale.trackColorActive = ColorStateList.valueOf(theme.primary)
-        binding.fontScale.trackColorInactive = ColorStateList.valueOf(theme.seekbarBuffer)
-        binding.fontScale.thumbColor = theme.primary
-        binding.fontScale.haloColor = UiKit.primaryMuted(theme, 0x22)
-        binding.fontScale.trackHeight = dp(4f)
-        binding.fontScale.thumbRadius = dp(8f)
+        binding.fontScale.setTrackActiveTintList(ColorStateList.valueOf(theme.primary))
+        binding.fontScale.setTrackInactiveTintList(ColorStateList.valueOf(theme.seekbarBuffer))
+        binding.fontScale.setThumbTintList(ColorStateList.valueOf(theme.primary))
+        binding.fontScale.setHaloTintList(ColorStateList.valueOf(UiKit.primaryMuted(theme, 0x22)))
+        binding.fontScale.setTrackHeight(dpInt(4f))
+        binding.fontScale.setThumbRadius(dpInt(8f))
     }
 
     private fun renderPresets(scale: Float) {

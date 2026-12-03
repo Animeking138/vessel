@@ -349,12 +349,12 @@ class PlayerActivity : AppCompatActivity() {
         binding.timeCurrent.textSize = 12f * theme.fontScale
         binding.timeTotal.textSize = 12f * theme.fontScale
 
-        binding.seek.trackColorActive = ColorStateList.valueOf(theme.seekbar)
-        binding.seek.trackColorInactive = ColorStateList.valueOf(theme.seekbarBuffer)
-        binding.seek.thumbColor = theme.seekbar
-        binding.seek.haloColor = UiKit.primaryMuted(theme, 0x22)
-        binding.seek.trackHeight = dp(4f)
-        binding.seek.thumbRadius = dp(8f)
+        binding.seek.setTrackActiveTintList(ColorStateList.valueOf(theme.seekbar))
+        binding.seek.setTrackInactiveTintList(ColorStateList.valueOf(theme.seekbarBuffer))
+        binding.seek.setThumbTintList(ColorStateList.valueOf(theme.seekbar))
+        binding.seek.setHaloTintList(ColorStateList.valueOf(UiKit.primaryMuted(theme, 0x22)))
+        binding.seek.setTrackHeight(dpInt(4f))
+        binding.seek.setThumbRadius(dpInt(8f))
 
         binding.gestures.gestures = theme.gestures
     }
