@@ -156,12 +156,9 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun buildControls() {
-        controlViews["close"] = iconButton(R.drawable.ic_close, R.string.close) { finish() }
-        controlViews["play"] = iconButton(R.drawable.ic_play_arrow, R.string.play) {
-            engine.togglePlay()
-        }
-        controlViews["next"] = iconButton(R.drawable.ic_skip_next, R.string.next) { playNext() }
+        // Primary playback controls (prev/play/next are in centerControls)
         controlViews["prev"] = iconButton(R.drawable.ic_skip_previous, R.string.prev) { playPrev() }
+        controlViews["next"] = iconButton(R.drawable.ic_skip_next, R.string.next) { playNext() }
         controlViews["speed"] = pillButton(speedLabel(speed)) { showSpeedSheet() }
         controlViews["audio"] = iconButton(R.drawable.ic_audiotrack, R.string.audio_track) {
             showAudioSheet()
@@ -183,9 +180,9 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun iconButton(iconRes: Int, descriptionRes: Int, onClick: () -> Unit): ImageButton =
         ImageButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dpInt(44f), dpInt(44f)).apply {
-                marginStart = dpInt(2f)
-                marginEnd = dpInt(2f)
+            layoutParams = LinearLayout.LayoutParams(0, dpInt(44f), 1f).apply {
+                marginStart = dpInt(4f)
+                marginEnd = dpInt(4f)
             }
             background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.bg_control_circle)
             setImageResource(iconRes)
@@ -200,16 +197,12 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun pillButton(text: String, onClick: () -> Unit): TextView =
         TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                dpInt(44f),
-            ).apply {
-                marginStart = dpInt(2f)
-                marginEnd = dpInt(2f)
+            layoutParams = LinearLayout.LayoutParams(0, dpInt(44f), 1f).apply {
+                marginStart = dpInt(4f)
+                marginEnd = dpInt(4f)
             }
             this.text = text
             gravity = android.view.Gravity.CENTER
-            minWidth = dpInt(56f)
             setPadding(dpInt(12f), 0, dpInt(12f), 0)
             textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)

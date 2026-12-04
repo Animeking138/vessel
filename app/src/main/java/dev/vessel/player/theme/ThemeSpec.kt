@@ -53,7 +53,7 @@ data class ThemeSpec(
     }
 
     companion object {
-        val DEFAULT_BUTTONS = listOf("close", "play", "next", "prev", "speed", "audio", "subs", "aspect", "pip", "sleep")
+        val DEFAULT_BUTTONS = listOf("prev", "next", "speed", "audio", "subs", "aspect", "pip", "sleep")
         val DEFAULT_GESTURES = linkedMapOf(
             "drag_horizontal" to "seek",
             "left.drag_vertical" to "brightness",
