@@ -413,6 +413,7 @@ class PlayerActivity : AppCompatActivity() {
 
                 is TextView -> {
                     view.setTextColor(theme.text)
+                    view.textSize = 11f * theme.fontScale
                     view.background = UiKit.rounded(UiKit.elevated(theme, 0.16f), dp(21f))
                 }
             }
@@ -684,7 +685,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun showZoomSheet() {
-        val values = listOf(0f, 0.5f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+        val values = listOf(0f, 1f, 1.25f, 1.5f, 1.75f, 2f, 3f)
         val labels = values.map {
             if (it == 0f) getString(R.string.zoom_fit)
             else getString(R.string.zoom_percent, (it * 100).roundToInt())

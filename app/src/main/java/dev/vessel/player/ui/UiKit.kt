@@ -117,6 +117,7 @@ fun AppCompatActivity.showOptionSheet(
     binding.sheetTitle.setTextColor(theme.text)
     binding.sheetTitle.textSize = 19f * theme.fontScale
     binding.sheetList.removeAllViews()
+    sheet.behavior.skipCollapsed = true
 
     options.forEachIndexed { index, label ->
         val row = ItemSheetOptionBinding.inflate(layoutInflater, binding.sheetList, false)
@@ -155,6 +156,7 @@ fun AppCompatActivity.showActionSheet(
     binding.sheetTitle.setTextColor(theme.text)
     binding.sheetTitle.textSize = 19f * theme.fontScale
     binding.actionGrid.removeAllViews()
+    sheet.behavior.skipCollapsed = true
 
     actions.chunked(4).forEach { chunk ->
         val row = LinearLayout(this).apply {
@@ -211,6 +213,7 @@ fun AppCompatActivity.showTextSheet(theme: ThemeSpec, title: String, text: Strin
     binding.infoText.text = text
     binding.infoText.setTextColor(theme.text)
     binding.infoText.textSize = 13f * theme.fontScale
+    sheet.behavior.skipCollapsed = true
     sheet.setContentView(binding.root)
     sheet.show()
 }

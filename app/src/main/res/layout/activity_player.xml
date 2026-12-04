@@ -95,7 +95,7 @@
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="258dp"
+        android:layout_marginBottom="300dp"
         android:indeterminate="true"
         android:visibility="gone" />
 
@@ -175,7 +175,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="210dp"
+        android:layout_marginBottom="236dp"
         android:background="@drawable/bg_hud"
         android:gravity="center"
         android:orientation="vertical"
