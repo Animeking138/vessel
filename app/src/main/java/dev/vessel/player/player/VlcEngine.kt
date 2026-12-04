@@ -8,6 +8,7 @@ import android.util.Log
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
+import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.util.VLCVideoLayout
 
 /** Thin wrapper: owns libVLC, opens URIs through a file descriptor, exposes only what the UI needs. */
@@ -18,6 +19,9 @@ class VlcEngine(context: Context) {
 
     private var pfd: ParcelFileDescriptor? = null
 
+    /** Kept alive so the player UI can read track metadata and live playback stats. */
+    private var currentMedia: Media? = null
+
     /** Resume seek is deferred until the demuxer is playing; seeking earlier stalls libVLC. */
     private var pendingSeekMs = -1L
     private var openedAt = 0L
@@ -26,6 +30,8 @@ class VlcEngine(context: Context) {
     var title: String? = null
     var onTime: ((timeMs: Long, lengthMs: Long) -> Unit)? = null
     var onEnded: (() -> Unit)? = null
+    var onBuffering: ((percent: Float) -> Unit)? = null
+    var onError: ((String?) -> Unit)? = null
     private val playingListeners = mutableListOf<(Boolean) -> Unit>()
 
     fun addPlayingListener(listener: (Boolean) -> Unit) {
@@ -46,6 +52,7 @@ class VlcEngine(context: Context) {
                 MediaPlayer.Event.Playing -> {
                     logFirstFrame()
                     applyPendingSeek()
+                    onBuffering?.invoke(0f)
                     notifyPlaying(true)
                 }
 
@@ -53,8 +60,17 @@ class VlcEngine(context: Context) {
                 MediaPlayer.Event.Stopped,
                 -> notifyPlaying(false)
 
+                MediaPlayer.Event.Buffering -> onBuffering?.invoke(event.getBuffering())
+
+                MediaPlayer.Event.EncounteredError -> {
+                    onBuffering?.invoke(0f)
+                    notifyPlaying(false)
+                    onError?.invoke("This file could not be played")
+                }
+
                 MediaPlayer.Event.EndReached -> {
                     pendingSeekMs = -1L
+                    onBuffering?.invoke(0f)
                     notifyPlaying(false)
                     onEnded?.invoke()
                 }
@@ -84,6 +100,8 @@ class VlcEngine(context: Context) {
     /** libVLC cannot open content:// MRLs, so everything goes through an fd. */
     fun open(context: Context, uri: Uri, startMs: Long = 0) {
         closeFd()
+        currentMedia?.release()
+        currentMedia = null
         currentUri = uri
         pendingSeekMs = startMs
         openedAt = SystemClock.elapsedRealtime()
@@ -96,8 +114,8 @@ class VlcEngine(context: Context) {
             Media(libVlc, uri)
         }
         media.setHWDecoderEnabled(true, false)
+        currentMedia = media
         player.media = media
-        media.release()
         player.play()
     }
 
@@ -131,12 +149,21 @@ class VlcEngine(context: Context) {
         player.aspectRatio = aspect
     }
 
+    // ── Tracks ────────────────────────────────────────────────────────────────
+
     // libVLC returns null for the track arrays until a media with tracks is loaded.
-    fun audioTracks(): Array<MediaPlayer.TrackDescription> = player.audioTracks ?: emptyArray<MediaPlayer.TrackDescription>()
-    fun subtitleTracks(): Array<MediaPlayer.TrackDescription> = player.spuTracks ?: emptyArray<MediaPlayer.TrackDescription>()
+    fun audioTracks(): Array<MediaPlayer.TrackDescription> =
+        player.audioTracks ?: emptyArray()
+
+    fun subtitleTracks(): Array<MediaPlayer.TrackDescription> =
+        player.spuTracks ?: emptyArray()
+
+    fun videoTracks(): Array<MediaPlayer.TrackDescription> =
+        player.videoTracks ?: emptyArray()
 
     val currentAudioTrack: Int get() = player.audioTrack
     val currentSubtitleTrack: Int get() = player.spuTrack
+    val currentVideoTrack: Int get() = player.videoTrack
 
     fun setAudioTrack(id: Int) {
         player.audioTrack = id
@@ -146,15 +173,112 @@ class VlcEngine(context: Context) {
         player.spuTrack = id
     }
 
+    fun setVideoTrack(id: Int) {
+        player.setVideoTrack(id)
+    }
+
+    fun setVideoTrackEnabled(enabled: Boolean) {
+        player.setVideoTrackEnabled(enabled)
+    }
+
+    // ── Chapters & titles ─────────────────────────────────────────────────────
+
+    data class ChapterInfo(
+        val index: Int,
+        val name: String,
+        val startMs: Long,
+        val durationMs: Long,
+    )
+
+    fun chapters(): List<ChapterInfo> =
+        runCatching { player.getChapters(-1) }.getOrNull()
+            ?.mapIndexed { index, chapter ->
+                ChapterInfo(index, chapter.name ?: "", chapter.timeOffset, chapter.duration)
+            }
+            .orEmpty()
+
+    val currentChapter: Int get() = player.chapter
+
+    fun setChapter(index: Int) {
+        player.chapter = index
+    }
+
+    fun nextChapter(): Boolean = player.nextChapter() >= 0
+
+    fun previousChapter(): Boolean = player.previousChapter() >= 0
+
+    fun titles(): Array<MediaPlayer.Title> =
+        runCatching { player.titles }.getOrNull() ?: emptyArray()
+
+    val currentTitle: Int get() = player.title
+
+    fun setTitle(index: Int) {
+        player.title = index
+    }
+
+    // ── Timing, zoom & audio ──────────────────────────────────────────────────
+
+    /** Audio delay in milliseconds (libVLC stores microseconds). */
+    var audioDelayMs: Long
+        get() = runCatching { player.getAudioDelay() / 1_000L }.getOrDefault(0L)
+        set(value) {
+            player.setAudioDelay(value * 1_000L)
+        }
+
+    /** Subtitle delay in milliseconds (libVLC stores microseconds). */
+    var subtitleDelayMs: Long
+        get() = runCatching { player.getSpuDelay() / 1_000L }.getOrDefault(0L)
+        set(value) {
+            player.setSpuDelay(value * 1_000L)
+        }
+
+    /** 0 = automatic/fit, 1 = 1:1, >1 zooms into the frame. */
+    var videoScale: Float
+        get() = runCatching { player.scale }.getOrDefault(0f)
+        set(value) {
+            player.scale = value
+        }
+
+    var volume: Int
+        get() = runCatching { player.volume }.getOrDefault(100)
+        set(value) {
+            player.volume = value.coerceIn(0, 200)
+        }
+
+    // ── Metadata, stats & equalizer ───────────────────────────────────────────
+
+    fun mediaTracks(): List<IMedia.Track> {
+        val media = currentMedia ?: return emptyList()
+        return runCatching {
+            (0 until media.trackCount).mapNotNull { media.getTrack(it) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun mediaStats(): IMedia.Stats? = runCatching { currentMedia?.getStats() }.getOrNull()
+
+    fun mediaDurationMs(): Long = runCatching { currentMedia?.duration ?: 0L }.getOrDefault(0L)
+
+    fun equalizerPresetCount(): Int = MediaPlayer.Equalizer.getPresetCount()
+
+    fun equalizerPresetName(index: Int): String =
+        MediaPlayer.Equalizer.getPresetName(index) ?: "Preset ${index + 1}"
+
+    fun applyEqualizerPreset(index: Int) {
+        val equalizer = if (index < 0) null else MediaPlayer.Equalizer.createFromPreset(index)
+        player.setEqualizer(equalizer)
+    }
+
     fun release() {
         player.detachViews()
         player.release()
         libVlc.release()
+        currentMedia?.release()
+        currentMedia = null
         closeFd()
     }
 
     private fun closeFd() {
-        pfd?.close()
+        runCatching { pfd?.close() }
         pfd = null
     }
 

@@ -5,16 +5,30 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
+import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import dev.vessel.player.databinding.ItemActionTileBinding
 import dev.vessel.player.databinding.ItemSheetOptionBinding
+import dev.vessel.player.databinding.SheetActionsBinding
+import dev.vessel.player.databinding.SheetInfoBinding
 import dev.vessel.player.databinding.SheetOptionsBinding
 import dev.vessel.player.theme.ThemeSpec
+
+/** One tile in the player's "more tools" sheet. */
+data class ActionTile(
+    val label: String,
+    val iconRes: Int,
+    val onClick: () -> Unit,
+)
 
 fun Context.dp(value: Float): Float = value * resources.displayMetrics.density
 
@@ -124,6 +138,79 @@ fun AppCompatActivity.showOptionSheet(
         binding.sheetList.addView(row.root)
     }
 
+    sheet.setContentView(binding.root)
+    sheet.show()
+}
+
+/** A grid of icon tiles, modelled on mpvRx's player tools sheet. */
+fun AppCompatActivity.showActionSheet(
+    theme: ThemeSpec,
+    title: String,
+    actions: List<ActionTile>,
+) {
+    val sheet = BottomSheetDialog(this)
+    val binding = SheetActionsBinding.inflate(layoutInflater)
+    binding.sheetRoot.background = UiKit.roundedTop(UiKit.elevated(theme, 0.10f), dp(28f))
+    binding.sheetTitle.text = title
+    binding.sheetTitle.setTextColor(theme.text)
+    binding.sheetTitle.textSize = 19f * theme.fontScale
+    binding.actionGrid.removeAllViews()
+
+    actions.chunked(4).forEach { chunk ->
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dpInt(6f) }
+        }
+        chunk.forEach { action ->
+            val tile = ItemActionTileBinding.inflate(layoutInflater, row, false)
+            tile.icon.setImageResource(action.iconRes)
+            tile.icon.imageTintList = ColorStateList.valueOf(theme.text)
+            tile.label.text = action.label
+            tile.label.setTextColor(theme.textDim)
+            tile.label.textSize = 11f * theme.fontScale
+            tile.root.background = UiKit.rounded(
+                ColorUtils.setAlphaComponent(theme.surface, 0xCC),
+                dp(16f),
+                UiKit.outline(theme),
+                dpInt(1f),
+            )
+            tile.root.setOnClickListener {
+                sheet.dismiss()
+                action.onClick()
+            }
+            row.addView(
+                tile.root,
+                LinearLayout.LayoutParams(0, dpInt(86f), 1f).apply {
+                    marginStart = dpInt(3f)
+                    marginEnd = dpInt(3f)
+                },
+            )
+        }
+        repeat(4 - chunk.size) {
+            row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        }
+        binding.actionGrid.addView(row)
+    }
+
+    sheet.setContentView(binding.root)
+    sheet.show()
+}
+
+/** Read-only text sheet used by media info and other diagnostics. */
+fun AppCompatActivity.showTextSheet(theme: ThemeSpec, title: String, text: String) {
+    val sheet = BottomSheetDialog(this)
+    val binding = SheetInfoBinding.inflate(layoutInflater)
+    binding.sheetRoot.background = UiKit.roundedTop(UiKit.elevated(theme, 0.10f), dp(28f))
+    binding.infoTitle.text = title
+    binding.infoTitle.setTextColor(theme.text)
+    binding.infoTitle.textSize = 19f * theme.fontScale
+    binding.infoText.text = text
+    binding.infoText.setTextColor(theme.text)
+    binding.infoText.textSize = 13f * theme.fontScale
     sheet.setContentView(binding.root)
     sheet.show()
 }
