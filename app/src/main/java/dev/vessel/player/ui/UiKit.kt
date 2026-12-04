@@ -118,7 +118,6 @@ fun AppCompatActivity.showOptionSheet(
     binding.sheetTitle.setTextColor(theme.text)
     binding.sheetTitle.textSize = 19f * theme.fontScale
     binding.sheetList.removeAllViews()
-    sheet.behavior.skipCollapsed = true
 
     options.forEachIndexed { index, label ->
         val row = ItemSheetOptionBinding.inflate(layoutInflater, binding.sheetList, false)
@@ -138,6 +137,13 @@ fun AppCompatActivity.showOptionSheet(
             onPick(index)
         }
         binding.sheetList.addView(row.root)
+    }
+
+    val desired = options.size * dpInt(52f) + dpInt(8f)
+    val maxHeight = (resources.displayMetrics.heightPixels - dpInt(220f))
+        .coerceAtLeast(dpInt(120f))
+    binding.sheetScroll.layoutParams = binding.sheetScroll.layoutParams.apply {
+        height = minOf(desired, maxHeight)
     }
 
     sheet.behavior.skipCollapsed = true
@@ -199,6 +205,14 @@ fun AppCompatActivity.showActionSheet(
             row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         }
         binding.actionGrid.addView(row)
+    }
+
+    val rows = (actions.size + 3) / 4
+    val desired = rows * dpInt(92f) + dpInt(8f)
+    val maxHeight = (resources.displayMetrics.heightPixels - dpInt(180f))
+        .coerceAtLeast(dpInt(160f))
+    binding.actionScroll.layoutParams = binding.actionScroll.layoutParams.apply {
+        height = minOf(desired, maxHeight)
     }
 
     sheet.behavior.skipCollapsed = true
