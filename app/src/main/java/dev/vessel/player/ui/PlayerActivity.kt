@@ -261,7 +261,15 @@ class PlayerActivity : AppCompatActivity() {
     private fun setupEngine() {
         val playState: (Boolean) -> Unit = { isPlaying ->
             bindPlaying(isPlaying)
-            if (isPlaying) handler.postDelayed({ refreshChapters() }, 450)
+            if (isPlaying) {
+                handler.postDelayed({ refreshChapters() }, 450)
+                // Some of these reset when libVLC swaps media; reassert on every start.
+                engine.setSpeed(speed)
+                engine.audioDelayMs = audioDelayMs
+                engine.subtitleDelayMs = subtitleDelayMs
+                engine.videoScale = zoom
+                engine.volume = volumeBoost
+            }
         }
         playingListener = playState
         engine.addPlayingListener(playState)
@@ -1032,6 +1040,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun handlePlaybackEnded() {
+        uri?.let { db.clear(it.toString()) }
         when {
             loopMode == LoopMode.ONE -> openAt(queueIndex, 0L)
 

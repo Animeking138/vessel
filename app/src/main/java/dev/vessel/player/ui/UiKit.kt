@@ -141,11 +141,9 @@ fun AppCompatActivity.showOptionSheet(
     }
 
     sheet.behavior.skipCollapsed = true
-    sheet.setOnShowListener {
-        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-    }
     sheet.setContentView(binding.root)
     sheet.show()
+    sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
 }
 
 /** A grid of icon tiles, modelled on mpvRx's player tools sheet. */
@@ -204,11 +202,9 @@ fun AppCompatActivity.showActionSheet(
     }
 
     sheet.behavior.skipCollapsed = true
-    sheet.setOnShowListener {
-        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-    }
     sheet.setContentView(binding.root)
     sheet.show()
+    sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
 }
 
 /** Read-only text sheet used by media info and other diagnostics. */
@@ -223,9 +219,7 @@ fun AppCompatActivity.showTextSheet(theme: ThemeSpec, title: String, text: Strin
     binding.infoText.setTextColor(theme.text)
     binding.infoText.textSize = 13f * theme.fontScale
     sheet.behavior.skipCollapsed = true
-    sheet.setOnShowListener {
-        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-    }
     sheet.setContentView(binding.root)
     sheet.show()
+    sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
 }
