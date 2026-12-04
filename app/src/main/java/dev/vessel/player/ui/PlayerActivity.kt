@@ -1032,7 +1032,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun handlePlaybackEnded() {
         when {
-            loopMode == LoopMode.ONE -> openAt(queueIndex)
+            loopMode == LoopMode.ONE -> openAt(queueIndex, 0L)
 
             shuffle && queue.size > 1 -> openAt(randomQueueIndex())
             loopMode == LoopMode.ALL && queue.isNotEmpty() -> openAt((queueIndex + 1) % queue.size)
@@ -1062,16 +1062,16 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun openIntent(intent: Intent) {
-        savePosition()
         val newUri = IntentCompat.getParcelableExtra(intent, EXTRA_URI, Uri::class.java) ?: intent.data
-        durationMs = 0
-        binding.seek.valueTo = 1f
-        binding.seek.value = 0f
-        binding.timeCurrent.text = format(0)
-        binding.timeTotal.text = format(0)
 
         if (newUri == null) {
+            savePosition()
             uri = null
+            durationMs = 0
+            binding.seek.valueTo = 1f
+            binding.seek.value = 0f
+            binding.timeCurrent.text = format(0)
+            binding.timeTotal.text = format(0)
             setTitle("")
             updateSubtitle()
             return
@@ -1093,8 +1093,9 @@ class PlayerActivity : AppCompatActivity() {
         openAt(items.indexOf(newUri).takeIf { it >= 0 } ?: 0)
     }
 
-    private fun openAt(index: Int) {
+    private fun openAt(index: Int, startMs: Long? = null) {
         val target = queue.getOrNull(index) ?: return
+        savePosition()
         queueIndex = index
         uri = target
         durationMs = 0
@@ -1109,7 +1110,12 @@ class PlayerActivity : AppCompatActivity() {
         binding.timeTotal.text = format(0)
         showTitle(target)
         updateSubtitle()
-        engine.open(this, target, db.position(target.toString()))
+        engine.open(this, target, startMs ?: db.position(target.toString()))
+        engine.setSpeed(speed)
+        engine.audioDelayMs = audioDelayMs
+        engine.subtitleDelayMs = subtitleDelayMs
+        engine.videoScale = zoom
+        engine.volume = volumeBoost
         PlaybackService.start(this)
     }
 
