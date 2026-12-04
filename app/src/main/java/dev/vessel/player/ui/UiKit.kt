@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dev.vessel.player.databinding.ItemActionTileBinding
 import dev.vessel.player.databinding.ItemSheetOptionBinding
@@ -139,6 +140,10 @@ fun AppCompatActivity.showOptionSheet(
         binding.sheetList.addView(row.root)
     }
 
+    sheet.behavior.skipCollapsed = true
+    sheet.setOnShowListener {
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+    }
     sheet.setContentView(binding.root)
     sheet.show()
 }
@@ -198,6 +203,10 @@ fun AppCompatActivity.showActionSheet(
         binding.actionGrid.addView(row)
     }
 
+    sheet.behavior.skipCollapsed = true
+    sheet.setOnShowListener {
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+    }
     sheet.setContentView(binding.root)
     sheet.show()
 }
@@ -214,6 +223,9 @@ fun AppCompatActivity.showTextSheet(theme: ThemeSpec, title: String, text: Strin
     binding.infoText.setTextColor(theme.text)
     binding.infoText.textSize = 13f * theme.fontScale
     sheet.behavior.skipCollapsed = true
+    sheet.setOnShowListener {
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+    }
     sheet.setContentView(binding.root)
     sheet.show()
 }
